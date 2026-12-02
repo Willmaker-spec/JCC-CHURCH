@@ -7,6 +7,7 @@ import { AudioPlayerProvider } from './components/providers/AudioPlayerProvider.
 import { LanguageProvider } from './components/providers/LanguageProvider.jsx'
 import { ADMIN_AWAY_STORAGE_KEY, ADMIN_AWAY_TIMEOUT_MS } from './lib/adminSessionTimeout.js'
 import { supabase } from './lib/supabase.js'
+import AnnouncementPopup from './components/AnnouncementPopup.jsx'
 
 const Home = lazy(() => import('../app/page.jsx'))
 const About = lazy(() => import('../app/about/page.jsx'))
@@ -52,7 +53,8 @@ function AppRoutes() {
       '/about': 'About Us',
       '/announcements': 'Announcements',
       '/contact': 'Contact',
-      '/admin': 'Admin',
+      '/admin': 'Admin workspace',
+      '/staff': 'Admin workspace',
       '/devotionals': 'Devotionals',
       '/events': 'Events',
       '/events/heart-room': 'The Heart Room',
@@ -80,7 +82,7 @@ function AppRoutes() {
   useEffect(() => {
     const previousPath = previousPathname.current
 
-    if (pathname === '/admin') {
+    if (pathname === '/admin' || pathname === '/staff') {
       if (adminLogoutTimer.current !== null) {
         window.clearTimeout(adminLogoutTimer.current)
         adminLogoutTimer.current = null
@@ -93,7 +95,7 @@ function AppRoutes() {
           window.sessionStorage.removeItem(ADMIN_AWAY_STORAGE_KEY)
         }
       }
-    } else if (previousPath === '/admin') {
+    } else if (previousPath === '/admin' || previousPath === '/staff') {
       const awaySince = Date.now()
       const awayMarker = String(awaySince)
       window.sessionStorage.setItem(ADMIN_AWAY_STORAGE_KEY, awayMarker)
@@ -118,7 +120,8 @@ function AppRoutes() {
       <Route path="/about" element={<RoutePage component={About} />} />
       <Route path="/announcements" element={<RoutePage component={Announcements} />} />
       <Route path="/contact" element={<RoutePage key={hash} component={Contact} />} />
-      <Route path="/admin" element={<RoutePage component={Admin} />} />
+      <Route path="/admin" element={<RoutePage key="admin" component={Admin} />} />
+      <Route path="/staff" element={<Navigate to="/admin" replace />} />
       <Route path="/devotionals" element={<RoutePage component={Devotionals} />} />
       <Route path="/devotionals/:slug" element={<RoutePage component={DevotionalPage} />} />
       <Route path="/events" element={<RoutePage component={Events} />} />
@@ -144,17 +147,29 @@ function AppRoutes() {
   )
 }
 
+function AppShell() {
+  const { pathname } = useLocation()
+  const isWorkspaceRoute = pathname === '/admin' || pathname === '/staff'
+
+  return (
+    <>
+      {!isWorkspaceRoute && <Navbar />}
+      {!isWorkspaceRoute && <AnnouncementPopup />}
+      <main className={isWorkspaceRoute ? '' : 'pt-16 md:pt-20'}>
+        <AppRoutes />
+      </main>
+      {!isWorkspaceRoute && <AudioPlayerRoot />}
+      {!isWorkspaceRoute && <Footer />}
+    </>
+  )
+}
+
 export default function App() {
   return (
     <BrowserRouter>
       <LanguageProvider>
         <AudioPlayerProvider>
-          <Navbar />
-          <main className="pt-16 md:pt-20">
-            <AppRoutes />
-          </main>
-          <AudioPlayerRoot />
-          <Footer />
+          <AppShell />
         </AudioPlayerProvider>
       </LanguageProvider>
     </BrowserRouter>

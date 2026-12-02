@@ -3,8 +3,8 @@ import { ArrowUpRight, CalendarDays, CirclePlay, Radio } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { fetchPublishedUpcomingEvents, getLegacyEventStart } from '@/lib/events'
 import { supabase } from '@/lib/supabase'
+import { YOUTUBE_CHANNEL_URL } from '@/lib/socialLinks'
 
-const YOUTUBE_CHANNEL_URL = 'https://www.youtube.com/@jccchurch'
 const configuredVideoId = import.meta.env.VITE_YOUTUBE_LIVE_VIDEO_ID || ''
 const liveVideoId = /^[a-zA-Z0-9_-]{11}$/.test(configuredVideoId) ? configuredVideoId : ''
 

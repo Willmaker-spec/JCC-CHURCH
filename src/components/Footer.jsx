@@ -11,7 +11,7 @@ import {
   Phone,
 } from "lucide-react";
 import { useLanguage } from "@/components/providers/LanguageProvider";
-import { FACEBOOK_PAGE_URL } from "@/lib/socialLinks";
+import { FACEBOOK_PAGE_URL, YOUTUBE_CHANNEL_URL } from "@/lib/socialLinks";
 
 // TikTok SVG Icon Component
 const TikTokIcon = () => (
@@ -41,7 +41,7 @@ export default function Footer() {
   const socialLinks = [
     {
       label: footer.social.youtube,
-      href: "https://youtube.com/@jccchurch",
+      href: YOUTUBE_CHANNEL_URL,
       icon: Youtube,
     },
     {
@@ -259,7 +259,7 @@ export default function Footer() {
             href="/admin"
             className="inline-flex items-center rounded-full border border-white/15 px-4 py-2 text-xs font-medium text-slate-300 transition-colors hover:border-jcc-gold/60 hover:text-jcc-gold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-jcc-gold"
           >
-            Staff login
+            Admin workspace
           </Link>
         </div>
       </div>

@@ -21,6 +21,7 @@ const roleLabels = {
   prayer: 'Prayer team',
   media: 'Media and communications',
 }
+const assignableRoles = Object.entries(roleLabels).filter(([role]) => role !== 'admin')
 
 function formatDate(value) {
   const date = new Date(value)
@@ -66,9 +67,10 @@ export default function EngagementDashboard({ role }) {
   const [saving, setSaving] = useState(false)
 
   const permissions = useMemo(() => ({
-    prayer: role === 'admin' || role === 'prayer',
-    followUp: role === 'admin' || role === 'follow_up',
-    media: role === 'admin' || role === 'media',
+    prayer: role === 'admin',
+    followUp: role === 'admin',
+    media: role === 'admin',
+    announcements: role === 'admin' || role === 'media',
     admin: role === 'admin',
   }), [role])
 
@@ -91,6 +93,8 @@ export default function EngagementDashboard({ role }) {
       }
       if (permissions.media) {
         queries.push(supabase.from('testimony_submissions').select('id, full_name, category, testimony, video_url, consent_to_publish, publish_name, status, created_at').order('created_at', { ascending: false }).limit(100).then(result => ['testimonies', result]))
+      }
+      if (permissions.announcements) {
         queries.push(supabase.from('church_announcements').select('id, title, body, event_slug, is_urgent, is_published, publish_at, expires_at').order('created_at', { ascending: false }).limit(100).then(result => ['announcements', result]))
       }
       if (permissions.admin) {
@@ -230,20 +234,20 @@ export default function EngagementDashboard({ role }) {
     }
   }
 
-  const summaryCards = [
-    permissions.prayer && { label: 'Open prayer requests · latest 100', value: prayerRequests.filter(item => item.status !== 'closed').length, icon: HeartHandshake },
-    permissions.followUp && { label: 'Open connections · latest 100', value: responses.filter(item => item.status !== 'closed' && item.status !== 'connected').length, icon: UsersRound },
-    permissions.media && { label: 'Awaiting testimony review', value: testimonies.filter(item => item.status === 'pending').length, icon: MessageSquareQuote },
-    permissions.media && { label: 'Published announcements · latest 100', value: announcements.filter(item => item.is_published).length, icon: Bell },
-  ].filter(Boolean)
+  const summaryCards = permissions.admin ? [
+    { label: 'Open prayer requests · latest 100', value: prayerRequests.filter(item => item.status !== 'closed').length, icon: HeartHandshake },
+    { label: 'Open connections · latest 100', value: responses.filter(item => item.status !== 'closed' && item.status !== 'connected').length, icon: UsersRound },
+    { label: 'Awaiting testimony review', value: testimonies.filter(item => item.status === 'pending').length, icon: MessageSquareQuote },
+    { label: 'Published announcements · latest 100', value: announcements.filter(item => item.is_published).length, icon: Bell },
+  ] : []
 
   return (
     <section className="mt-10 space-y-8" aria-labelledby="engagement-dashboard-title">
       <div className="flex flex-col gap-4 border-b border-slate-200 pb-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-jcc-gold-dark">Secure workspace · {roleLabels[role] || role}</p>
-          <h2 id="engagement-dashboard-title" className="mt-2 font-anton text-3xl uppercase tracking-wide text-jcc-navy">Church engagement</h2>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">Review submissions and coordinate follow-up. Access is limited to your assigned role.</p>
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-jcc-gold-dark">{permissions.admin ? 'Admin overview' : 'Communications team'}</p>
+          <h2 id="engagement-dashboard-title" className="mt-2 font-anton text-3xl uppercase tracking-wide text-jcc-navy">{permissions.admin ? 'Church records & oversight' : 'Announcements'}</h2>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">{permissions.admin ? 'Review confidential submissions, coordinate follow-up, and manage staff access.' : 'Publish and manage public church updates. Private submissions and statistics are reserved for administrators.'}</p>
         </div>
         <button type="button" onClick={() => setReloadVersion(version => version + 1)} disabled={loading || saving} className="min-h-10 rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-bold uppercase tracking-wider text-jcc-navy hover:bg-slate-50 disabled:opacity-50">
           {loading ? 'Loading…' : 'Refresh records'}
@@ -277,7 +281,7 @@ export default function EngagementDashboard({ role }) {
               </label>
               <label className="block text-xs font-bold text-slate-600">Workspace role
                 <select className={`${fieldClass} mt-2`} value={workerForm.role} onChange={event => setWorkerForm(current => ({ ...current, role: event.target.value }))}>
-                  {Object.entries(roleLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                  {assignableRoles.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                 </select>
               </label>
               <button disabled={saving} className="min-h-10 rounded-lg bg-jcc-navy px-4 py-2 text-xs font-bold uppercase tracking-wider text-white hover:bg-jcc-navy-light disabled:opacity-50">
@@ -302,8 +306,8 @@ export default function EngagementDashboard({ role }) {
         </section>
       )}
 
-      {permissions.media && (
-        <section className={cardClass}>
+      {permissions.announcements && (
+        <section id={permissions.admin ? undefined : 'staff-announcements'} className={`${cardClass} scroll-mt-24`}>
           <RecordHeader eyebrow="Communication centre" title="Announcements" description="Publish programme updates, event notices, and urgent changes." count={announcements.length} />
           <div className="grid gap-6 p-5 sm:p-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
             <form onSubmit={publishAnnouncement} className="space-y-3">

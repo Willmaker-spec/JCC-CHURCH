@@ -31,7 +31,7 @@ export async function uploadEventImage(file) {
 
   if (error) {
     console.error('Unable to upload event image:', error)
-    throw new Error('Image upload failed. Confirm you are an admin and Storage is set up.')
+    throw new Error('Image upload failed. Confirm your account has media or pastor access and event image storage is set up.')
   }
 
   return supabase.storage.from(IMAGE_BUCKET).getPublicUrl(path).data.publicUrl

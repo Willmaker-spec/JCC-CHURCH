@@ -8,7 +8,7 @@ import Image from "next/image";
 import { Facebook, Menu, X } from "lucide-react";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import { useLanguage } from "@/components/providers/LanguageProvider";
-import { FACEBOOK_PAGE_URL } from "@/lib/socialLinks";
+import { FACEBOOK_PAGE_URL, YOUTUBE_CHANNEL_URL } from "@/lib/socialLinks";
 const navRoutes = {
   home: "/",
   about: "/about",
@@ -347,7 +347,7 @@ export default function Navbar() {
                     {/* Social Icons - Right */}
                     <div className="flex items-center gap-2">
                       <a
-                        href="https://youtube.com/@jccchurch"
+                        href={YOUTUBE_CHANNEL_URL}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 transition-colors duration-200 hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jcc-gold"

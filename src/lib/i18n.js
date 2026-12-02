@@ -1,3 +1,5 @@
+import { YOUTUBE_CHANNEL_URL } from "./socialLinks.js";
+
 const englishMessages = {
   nav: {
     home: "Home",
@@ -330,7 +332,7 @@ const englishMessages = {
           { label: "Watch & Listen", href: "/media" },
           {
             label: "YouTube",
-            href: "https://youtube.com/@jccchurch",
+            href: YOUTUBE_CHANNEL_URL,
             external: true,
           },
         ],

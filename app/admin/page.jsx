@@ -307,7 +307,7 @@ function AdminEventRegistrations({ events }) {
   )
 }
 
-function AdminEventsManager() {
+function AdminEventsManager({ canViewRegistrations = true }) {
   const [events, setEvents] = useState([])
   const [now, setNow] = useState(0)
   const [eventForm, setEventForm] = useState(EMPTY_EVENT)
@@ -548,13 +548,16 @@ function AdminEventsManager() {
   const labelClass = 'mb-2 block text-xs font-bold uppercase tracking-widest text-gray-500'
 
   return (
-    <section className="mt-16 border-t-4 border-jcc-navy pt-10">
+    <section id="events-management" className="mt-12 border-t-4 border-jcc-navy pt-8 scroll-mt-24">
       <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.2em] text-jcc-gold">Site management</p>
           <h2 className="mt-2 font-anton text-4xl uppercase text-jcc-navy md:text-5xl">Events</h2>
           <p className="mt-2 max-w-2xl text-sm text-gray-500">
             Published events move automatically from Upcoming to Live or Started, then to Previous events when their scheduled end time passes.
+          </p>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-gray-500">
+            Add the event details and image, set the exact start and end, then publish. You can edit or unpublish an event later.
           </p>
         </div>
         <button type="button" onClick={resetEventForm} className="rounded-xl border-2 border-jcc-navy px-5 py-3 text-xs font-bold uppercase tracking-widest text-jcc-navy hover:bg-jcc-navy hover:text-white">
@@ -694,7 +697,7 @@ function AdminEventsManager() {
           </div>
         </div>
       </div>
-      <AdminEventRegistrations events={events} />
+      {canViewRegistrations && <AdminEventRegistrations events={events} />}
     </section>
   )
 }
@@ -714,7 +717,52 @@ async function getWorkspaceRole(userId) {
     .eq('user_id', userId)
     .maybeSingle()
   if (workerError) throw new Error(workerError.message)
-  return worker?.is_active ? worker.role : null
+  return worker?.is_active && worker.role !== 'admin' ? worker.role : null
+}
+
+function WorkspaceHeader({ role, onSignOut, onNewDevotional }) {
+  const isAdmin = role === 'admin'
+  const roleLabel = role === 'media'
+    ? 'Media & communications'
+    : role === 'follow_up'
+      ? 'Follow-up team'
+      : role === 'prayer'
+        ? 'Prayer team'
+        : isAdmin
+          ? 'Administrator'
+          : 'Authorized staff'
+
+  return (
+    <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 shadow-sm backdrop-blur">
+      <div className="mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-jcc-navy font-anton text-lg text-white">J</div>
+          <div className="min-w-0">
+            <p className="truncate text-sm font-bold tracking-wide text-jcc-navy">JCC Administration</p>
+            <p className="hidden text-xs text-slate-500 sm:block">Church operations workspace</p>
+          </div>
+          <span className="hidden rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-600 md:inline-flex">{roleLabel}</span>
+        </div>
+        <nav aria-label="Workspace sections" className="hidden items-center gap-1 lg:flex">
+          <a href="#workspace-dashboard" className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-jcc-navy">Dashboard</a>
+          {(isAdmin || role === 'media') && <a href="#events-management" className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-jcc-navy">Events</a>}
+          {isAdmin && <a href="#devotional-editor" className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-jcc-navy">Devotionals</a>}
+          {role === 'media' && <a href="#staff-announcements" className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-jcc-navy">Announcements</a>}
+        </nav>
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          {isAdmin && (
+            <button type="button" onClick={onNewDevotional} className="rounded-lg bg-jcc-navy px-3 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-jcc-navy-light focus:outline-none focus:ring-4 focus:ring-jcc-navy/20 sm:px-4 sm:text-sm">
+              + <span className="hidden sm:inline">New devotional</span><span className="sm:hidden">New</span>
+            </button>
+          )}
+          <button type="button" onClick={onSignOut} className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm transition hover:border-red-200 hover:bg-red-50 hover:text-red-700 focus:outline-none focus:ring-4 focus:ring-slate-200 sm:px-4 sm:text-sm">
+            <span className="hidden sm:inline">Sign out</span>
+            <span className="sm:hidden" aria-hidden="true">Exit</span>
+          </button>
+        </div>
+      </div>
+    </header>
+  )
 }
 
 function AdminApp() {
@@ -786,8 +834,13 @@ function AdminApp() {
             setIsAuthed(true)
             setIsAdmin(role === 'admin')
           } else if (active) {
-            await supabase.auth.signOut()
-            setMessage('This account is not authorized for the JCC workspace. Ask an administrator to grant access.')
+            const { error: signOutError } = await supabase.auth.signOut()
+            if (signOutError) {
+              console.error('Unable to sign out an unauthorized workspace account:', signOutError)
+              setMessage('This account is not authorized for the workspace, and sign-out could not be completed. Please sign out and try again.')
+            } else {
+              setMessage('This account is not authorized for the admin workspace. Ask an administrator to grant access.')
+            }
           }
         } catch (error) {
           console.error('Unable to verify workspace access:', error)
@@ -933,7 +986,7 @@ function AdminApp() {
       password,
     })
     if (error) {
-      console.error('Supabase admin sign-in failed:', error)
+      console.error('Supabase admin workspace sign-in failed:', error)
       setMessage(`Sign-in failed: ${error.message}`)
       return
     }
@@ -949,13 +1002,19 @@ function AdminApp() {
     }
 
     if (!role) {
-      await supabase.auth.signOut()
-      setMessage('Your login is valid, but this account has not been authorized by a JCC administrator.')
+      const { error: signOutError } = await supabase.auth.signOut()
+      if (signOutError) {
+        console.error('Unable to sign out an unauthorized workspace account:', signOutError)
+        setMessage('This account is not authorized for the workspace, and sign-out could not be completed. Please sign out and try again.')
+      } else {
+        setMessage('Your login is valid, but this account has not been authorized for the admin workspace. Ask an administrator to grant access.')
+      }
     } else {
       setIsAuthed(true)
       setStaffRole(role)
       setIsAdmin(role === 'admin')
       setMessage('')
+      window.scrollTo(0, 0)
     }
   }
 
@@ -969,7 +1028,7 @@ function AdminApp() {
     setLocalPreview('')
     setMode('edit')
     setMessage(`Editing “${devotional.title}”.`)
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+    document.getElementById('devotional-editor')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
   function startNewDevotional() {
@@ -983,6 +1042,7 @@ function AdminApp() {
     setLocalPreview('')
     setMessage('')
     setMode('edit')
+    document.getElementById('devotional-editor')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
   async function deleteDevotional(devotional) {
@@ -1039,7 +1099,7 @@ function AdminApp() {
       <div className="flex min-h-screen items-center justify-center bg-slate-50 px-6">
         <div className="rounded-2xl border border-slate-200 bg-white px-8 py-7 text-center shadow-sm">
           <div className="mx-auto mb-4 h-8 w-8 animate-spin rounded-full border-2 border-slate-200 border-t-jcc-navy" />
-          <p className="text-sm font-semibold text-slate-700">Checking admin access…</p>
+          <p className="text-sm font-semibold text-slate-700">Checking workspace access…</p>
           <p className="mt-1 text-xs text-slate-500">Securely connecting to your workspace</p>
         </div>
       </div>
@@ -1068,12 +1128,12 @@ function AdminApp() {
             <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-jcc-navy text-xl font-bold text-white shadow-lg shadow-jcc-navy/15">J</div>
             <p className="text-xs font-bold uppercase tracking-[0.24em] text-jcc-gold-dark">Jubilee Christian Centre</p>
             <h1 className="mt-2 font-anton text-4xl uppercase tracking-tight text-jcc-navy">Admin workspace</h1>
-            <p className="mt-2 text-sm text-slate-500">Sign in with an authorized JCC administrator or worker account.</p>
+            <p className="mt-2 text-sm leading-6 text-slate-500">Sign in with your authorized JCC account. Your role determines which workspace tools are available.</p>
           </div>
           <form onSubmit={login} className="space-y-6 rounded-2xl border border-slate-200 bg-white p-7 shadow-xl shadow-slate-900/[0.04] sm:p-9">
             <div className="border-b border-slate-100 pb-5">
               <h2 className="text-lg font-bold text-slate-900">Welcome back</h2>
-              <p className="mt-1 text-sm text-slate-500">Enter your authorized JCC workspace credentials to continue.</p>
+              <p className="mt-1 text-sm text-slate-500">Use your authorized administrator or staff account to continue.</p>
             </div>
             <div>
               <label htmlFor="admin-email" className="mb-2 block text-xs font-bold uppercase tracking-widest text-slate-600">Email address</label>
@@ -1101,7 +1161,7 @@ function AdminApp() {
               />
             </div>
             <button type="submit" className="flex w-full items-center justify-center gap-2 rounded-xl bg-jcc-navy py-3.5 text-sm font-bold text-white shadow-md shadow-jcc-navy/15 transition hover:bg-jcc-navy-light focus:outline-none focus:ring-4 focus:ring-jcc-navy/20">
-              Sign in to workspace
+              Sign in to Admin workspace
               <svg aria-hidden="true" className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 12h14m-7-7 7 7-7 7" /></svg>
             </button>
             {message && (
@@ -1110,26 +1170,49 @@ function AdminApp() {
               </div>
             )}
           </form>
-          <p className="mt-6 text-center text-xs text-slate-400">Authorized JCC administrators and workers only</p>
         </div>
       </div>
     )
   }
 
   if (!isAdmin) {
+    const isMediaStaff = staffRole === 'media'
     return (
-      <div className="min-h-screen bg-slate-50 px-4 pb-20 pt-8 text-slate-900 sm:px-6">
-        <div className="mx-auto max-w-7xl">
-          <header className="flex items-center justify-between gap-4 border-b border-slate-200 pb-5">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-jcc-gold-dark">Jubilee Christian Centre</p>
-              <h1 className="mt-1 font-anton text-3xl uppercase text-jcc-navy">Staff workspace</h1>
-              <p className="mt-1 text-sm text-slate-500">Your account is limited to its assigned ministry role.</p>
-            </div>
-            <button type="button" onClick={signOut} className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100">Sign out</button>
-          </header>
-          <EngagementDashboard role={staffRole} />
-        </div>
+      <div className="min-h-screen w-full bg-slate-50 pb-20 text-slate-900">
+        <WorkspaceHeader role={staffRole} onSignOut={signOut} />
+        <main className="mx-auto mt-8 max-w-7xl px-4 sm:mt-10 sm:px-6">
+          <section id="workspace-dashboard" className="mb-8 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-jcc-gold-dark">Jubilee Christian Centre</p>
+            <h1 className="mt-2 font-anton text-3xl uppercase tracking-wide text-jcc-navy sm:text-4xl">Church dashboard</h1>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">Your workspace brings your assigned church tools together in one place. Available actions and information depend on your authorized role.</p>
+          </section>
+          {isMediaStaff && (
+            <nav aria-label="Workspace tasks" className="mb-8 grid gap-3 sm:grid-cols-2">
+              <a href="#events-management" className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-jcc-gold">
+                <span className="block font-bold text-jcc-navy">Manage events</span>
+                <span className="mt-1 block text-sm text-slate-600">Publish programme details, dates, locations, and event images.</span>
+              </a>
+              <a href="#staff-announcements" className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-jcc-gold">
+                <span className="block font-bold text-jcc-navy">Publish announcements</span>
+                <span className="mt-1 block text-sm text-slate-600">Share important updates with the church community.</span>
+              </a>
+            </nav>
+          )}
+          {isMediaStaff ? (
+            <>
+              <AdminEventsManager canViewRegistrations={false} />
+              <EngagementDashboard role={staffRole} />
+            </>
+          ) : (
+            <section className="mt-8 rounded-2xl border border-blue-100 bg-white p-6 shadow-sm sm:p-8">
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-jcc-orange">Your privacy and role</p>
+              <h2 className="mt-2 text-xl font-bold text-jcc-navy">Some tools are administrator-only</h2>
+              <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-600">
+                Confidential member records and church-wide administration are restricted to authorized administrators. Contact an administrator if your role or assigned tools need to be updated.
+              </p>
+            </section>
+          )}
+        </main>
       </div>
     )
   }
@@ -1138,38 +1221,14 @@ function AdminApp() {
 
   return (
     <div className="min-h-screen w-full overflow-x-hidden bg-slate-50 text-slate-900 pb-20 selection:bg-jcc-navy selection:text-white">
-      <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 shadow-sm backdrop-blur">
-        <div className="mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
-          <div className="flex min-w-0 items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-jcc-navy font-anton text-lg text-white">J</div>
-            <div className="min-w-0">
-              <p className="truncate text-sm font-bold tracking-wide text-jcc-navy">JCC Admin</p>
-              <p className="hidden text-xs text-slate-500 sm:block">Church administration workspace</p>
-            </div>
-            <span className="hidden rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-600 md:inline-flex">Administrator</span>
-          </div>
-          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-            <button type="button" onClick={startNewDevotional} className="rounded-lg bg-jcc-navy px-3 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-jcc-navy-light focus:outline-none focus:ring-4 focus:ring-jcc-navy/20 sm:px-4 sm:text-sm">
-              + <span className="hidden sm:inline">New devotional</span><span className="sm:hidden">New</span>
-            </button>
-            <button
-              type="button"
-              onClick={signOut}
-              className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm transition hover:border-red-200 hover:bg-red-50 hover:text-red-700 focus:outline-none focus:ring-4 focus:ring-slate-200 sm:px-4 sm:text-sm"
-            >
-              <svg aria-hidden="true" className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6A2.25 2.25 0 005.25 5.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3-3H9m0 0 3-3m-3 3 3 3" /></svg>
-              Sign out
-            </button>
-          </div>
-        </div>
-      </header>
+      <WorkspaceHeader role={staffRole} onSignOut={signOut} onNewDevotional={startNewDevotional} />
 
       <main className="mx-auto mt-8 max-w-7xl px-4 sm:mt-10 sm:px-6">
         <div className="mb-8 flex flex-col gap-3 border-b border-slate-200 pb-6 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-jcc-gold-dark">Editorial</p>
-            <h1 className="mt-1 font-anton text-3xl uppercase tracking-wide text-jcc-navy sm:text-4xl">Devotional editor</h1>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">Create, schedule, and publish devotionals for your church community.</p>
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-jcc-gold-dark">Jubilee Christian Centre</p>
+            <h1 className="mt-1 font-anton text-3xl uppercase tracking-wide text-jcc-navy sm:text-4xl">Church dashboard</h1>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">Manage church records, staff access, events, announcements, and devotionals in one workspace.</p>
           </div>
           <div className="hidden items-center gap-2 self-start rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 sm:inline-flex">
             <span className="h-2 w-2 rounded-full bg-emerald-500" />
@@ -1177,12 +1236,41 @@ function AdminApp() {
           </div>
         </div>
 
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-8 gap-4">
+        <div id="workspace-dashboard" className="scroll-mt-24">
+          <EngagementDashboard role="admin" />
+        </div>
+
+        <section aria-label="Admin workspace overview" className="mb-10 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+          <div className="max-w-3xl">
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-jcc-orange">Workspace tools</p>
+            <h2 className="mt-2 text-xl font-bold text-jcc-navy sm:text-2xl">Manage church operations</h2>
+            <p className="mt-2 text-sm leading-6 text-slate-600">Staff access, announcements, and confidential records are available in the dashboard above. Jump to the other tools below.</p>
+          </div>
+          <nav aria-label="Admin workspace sections" className="mt-5 grid gap-3 sm:grid-cols-3">
+            <a href="#devotional-editor" className="rounded-xl border border-slate-200 bg-slate-50 p-4 transition hover:border-jcc-gold hover:bg-white">
+              <span className="block font-bold text-jcc-navy">Devotionals</span>
+              <span className="mt-1 block text-sm leading-5 text-slate-600">Write, preview, schedule, and publish.</span>
+            </a>
+            <a href="#events-management" className="rounded-xl border border-slate-200 bg-slate-50 p-4 transition hover:border-jcc-gold hover:bg-white">
+              <span className="block font-bold text-jcc-navy">Events & registrations</span>
+              <span className="mt-1 block text-sm leading-5 text-slate-600">Manage events and attendee records.</span>
+            </a>
+            <a href="#workspace-dashboard" className="rounded-xl border border-slate-200 bg-slate-50 p-4 transition hover:border-jcc-gold hover:bg-white">
+              <span className="block font-bold text-jcc-navy">Dashboard & staff</span>
+              <span className="mt-1 block text-sm leading-5 text-slate-600">Review records, staff access, and church activity.</span>
+            </a>
+          </nav>
+        </section>
+
+        <div id="devotional-editor" className="scroll-mt-24 flex flex-col sm:flex-row items-start sm:items-center justify-between mb-8 gap-4">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-jcc-gold-dark">Content publishing</p>
+            <h2 className="mt-1 font-anton text-2xl uppercase tracking-wide text-jcc-navy">Devotional editor</h2>
+          </div>
           <div className="bg-gray-100 p-1 rounded-xl inline-flex shadow-inner w-full sm:w-auto">
             <button onClick={() => setMode('edit')} className={`flex-1 sm:flex-none px-6 py-2 rounded-lg text-sm font-bold uppercase tracking-wide transition-all ${mode === 'edit' ? 'bg-white text-jcc-navy shadow-sm' : 'text-gray-500 hover:text-gray-900'}`}>Edit Mode</button>
             <button onClick={() => setMode('preview')} className={`flex-1 sm:flex-none px-6 py-2 rounded-lg text-sm font-bold uppercase tracking-wide transition-all ${mode === 'preview' ? 'bg-jcc-navy text-white shadow-sm' : 'text-gray-500 hover:text-gray-900'}`}>Live Preview</button>
           </div>
-
           <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full sm:w-auto pb-2 sm:pb-0">
             <button type="button" onClick={undo} className="shrink-0 w-10 h-10 flex items-center justify-center rounded-xl bg-white border border-gray-200 text-gray-400 hover:text-gray-900 hover:border-gray-300 transition-colors" title="Undo"><svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6" /></svg></button>
             <button type="button" onClick={redo} className="shrink-0 w-10 h-10 flex items-center justify-center rounded-xl bg-white border border-gray-200 text-gray-400 hover:text-gray-900 hover:border-gray-300 transition-colors" title="Redo"><svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 10h-10a8 8 0 00-8 8v2M21 10l-6 6m6-6l-6-6" /></svg></button>
@@ -1376,7 +1464,6 @@ function AdminApp() {
 
         </div>
         <AdminEventsManager />
-        <EngagementDashboard role="admin" />
       </main>
 
       <PublishToast show={showPublishToast} message={toastText} />

@@ -6,6 +6,7 @@ import Image from 'next/image';
 import { Play, Calendar, Clock, ArrowRight } from 'lucide-react';
 import { getLatestYouTubeVideo, formatDate } from '@/lib/youtube';
 import { useLanguage } from '@/components/providers/LanguageProvider';
+import { YOUTUBE_CHANNEL_URL } from '@/lib/socialLinks';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 gsap.registerPlugin(ScrollTrigger);
@@ -111,7 +112,7 @@ export default function FeaturedSermon() {
             <div className="grid md:grid-cols-2 gap-8 md:gap-12 items-center">
               
               {/* Thumbnail Section */}
-              <Link href={video?.url || "https://youtube.com/@TheLightCommunity"} target="_blank" rel="noopener noreferrer" className="block relative h-64 md:h-[500px] w-full border-4 border-black overflow-hidden group-hover:border-jcc-gold transition-colors">
+              <Link href={video?.url || YOUTUBE_CHANNEL_URL} target="_blank" rel="noopener noreferrer" className="block relative h-64 md:h-[500px] w-full border-4 border-black overflow-hidden group-hover:border-jcc-gold transition-colors">
                 <Image src={video?.thumbnail || "/images/sermon-gathering.jpg"} alt={video?.title || "Church congregation gathered for worship"} fill className="object-cover filter grayscale contrast-125 group-hover:grayscale-0 group-hover:scale-105 transition-all duration-500" unoptimized />
                 
                 {/* Massive Brutalist Play Button */}
@@ -150,7 +151,7 @@ export default function FeaturedSermon() {
 
                 {/* Action Buttons */}
                 <div className="flex flex-col sm:flex-row gap-6">
-                  <Link href={video?.url || "https://youtube.com/@TheLightCommunity"} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center px-8 py-4 bg-jcc-gold text-jcc-navy font-black text-xl uppercase tracking-widest border-4 border-jcc-navy shadow-[6px_6px_0_#1a365d] hover:translate-x-1 hover:translate-y-1 hover:shadow-[0_0_0_#1a365d] transition-all">
+                  <Link href={video?.url || YOUTUBE_CHANNEL_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center px-8 py-4 bg-jcc-gold text-jcc-navy font-black text-xl uppercase tracking-widest border-4 border-jcc-navy shadow-[6px_6px_0_#1a365d] hover:translate-x-1 hover:translate-y-1 hover:shadow-[0_0_0_#1a365d] transition-all">
                     <Play className="h-6 w-6 mr-3" fill="currentColor" />
                     {sermonMessages.watchCta}
                   </Link>

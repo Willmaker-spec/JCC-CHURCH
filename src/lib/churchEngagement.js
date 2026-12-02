@@ -20,7 +20,6 @@ export async function fetchPublicAnnouncements() {
     .select('id, title, body, event_slug, is_urgent, publish_at, expires_at')
     .eq('is_published', true)
     .lte('publish_at', new Date().toISOString())
-    .order('is_urgent', { ascending: false })
     .order('publish_at', { ascending: false })
 
   if (error) {
