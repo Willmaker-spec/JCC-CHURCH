@@ -7,7 +7,8 @@ import { CheckCircle, Loader2, AlertCircle, Users } from 'lucide-react';
 const initialState = {
   fullName: '',
   email: '',
-  phone: ''
+  phone: '',
+  privacyConsent: false,
 };
 export default function RootedRegistrationForm() {
   const [form, setForm] = useState(initialState);
@@ -80,6 +81,10 @@ export default function RootedRegistrationForm() {
           <input type="tel" value={form.phone} onChange={event => updateField('phone', event.target.value)} required placeholder="WhatsApp-enabled phone" className="w-full border-2 border-jcc-cream rounded-xl px-4 py-3 focus:outline-none focus:border-jcc-orange text-jcc-navy" />
           <p className="text-xs text-gray-500 mt-2">One form = one seat. Register again if you&apos;re bringing someone.</p>
         </div>
+        <label className="flex items-start gap-3 text-xs leading-5 text-gray-600">
+          <input type="checkbox" required checked={form.privacyConsent} onChange={event => updateField('privacyConsent', event.target.checked)} className="mt-0.5 h-4 w-4 accent-jcc-navy" />
+          <span>I agree that JCC may store my registration details privately and contact me about this event.</span>
+        </label>
 
         {status === 'success' && <div className="flex items-center gap-3 bg-green-50 border border-green-200 text-green-700 rounded-2xl px-4 py-3">
             <CheckCircle className="h-5 w-5" />

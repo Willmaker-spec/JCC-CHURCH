@@ -21,7 +21,7 @@ const englishMessages = {
       },
     ],
     watchLive: "Plan Your Visit",
-    quickLinks: "Watch Live",
+    quickLinks: "Watch & Listen",
   },
   home: {
     welcome: {
@@ -80,8 +80,8 @@ const englishMessages = {
         {
           title: "Watch",
           description: "Join our services and teachings online.",
-          href: "/sermons",
-          ctaLabel: "Watch sermons",
+          href: "/media",
+          ctaLabel: "Watch & listen",
         },
         {
           title: "Connect",
@@ -327,7 +327,7 @@ const englishMessages = {
       media: {
         heading: "Media",
         links: [
-          { label: "Sermons", href: "/sermons" },
+          { label: "Watch & Listen", href: "/media" },
           {
             label: "YouTube",
             href: "https://youtube.com/@jccchurch",

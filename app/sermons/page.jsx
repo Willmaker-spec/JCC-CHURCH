@@ -2,11 +2,13 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useLocation } from 'react-router-dom';
 import { useAudioPlayer } from '@/components/providers/AudioPlayerProvider';
 import Image from 'next/image';
 import { motion } from 'framer-motion';
 import { Play, Search, Share2, Clock, CheckCircle2 } from 'lucide-react';
-import { getChannelVideos, getChannelStats, searchChannelVideos, formatDate } from '@/lib/youtube';
+import { getChannelVideos, searchChannelVideos, formatDate } from '@/lib/youtube';
+import MediaLiveSection from '@/components/MediaLiveSection';
 
 function extractTopicsFromVideos(videos) {
   const topicMap = {};
@@ -24,11 +26,11 @@ function extractTopicsFromVideos(videos) {
 }
 
 export default function SermonsPage() {
+  const { hash } = useLocation();
   const [selectedTopic, setSelectedTopic] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [videos, setVideos] = useState([]);
   const [displayedVideos, setDisplayedVideos] = useState([]);
-  const [totalVideoCount, setTotalVideoCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [featuredSermon, setFeaturedSermon] = useState(null);
   const [extractedTopics, setExtractedTopics] = useState([]);
@@ -40,6 +42,15 @@ export default function SermonsPage() {
     currentAudio,
     setCurrentAudio
   } = useAudioPlayer();
+
+  useEffect(() => {
+    if (!hash) return;
+    const timeoutId = window.setTimeout(() => {
+      document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'smooth' });
+    }, 0);
+    return () => window.clearTimeout(timeoutId);
+  }, [hash]);
+
   const getVideoId = url => {
     const match = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/))([^&?]+)/);
     return match ? match[1] : null;
@@ -55,13 +66,9 @@ export default function SermonsPage() {
       }
 
       try {
-        const [allVideos, stats] = await Promise.all([
-          getChannelVideos(channelId, apiKey, 50),
-          getChannelStats(channelId, apiKey),
-        ]);
+        const allVideos = await getChannelVideos(channelId, apiKey, 50);
         setVideos(allVideos);
         setDisplayedVideos(allVideos.slice(0, 12));
-        setTotalVideoCount(stats?.videoCount || allVideos.length);
         setFeaturedSermon(allVideos[0] || null);
         setExtractedTopics(extractTopicsFromVideos(allVideos));
       } catch (error) {
@@ -196,7 +203,7 @@ export default function SermonsPage() {
             delay: 0.2
           }}>
               <span className="bg-white/5 backdrop-blur-md text-white px-6 py-2.5 rounded-full text-xs font-bold uppercase tracking-widest border border-white/10 shadow-lg">
-                <span className="text-jcc-gold mr-2">▶</span> SERMONS
+                <span className="text-jcc-gold mr-2">▶</span> JCC MEDIA CENTRE
               </span>
             </motion.div>
 
@@ -210,8 +217,8 @@ export default function SermonsPage() {
             duration: 0.6,
             delay: 0.4
           }}>
-              Word of <br className="hidden md:block" /> 
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-jcc-gold via-yellow-400 to-jcc-gold">Life</span>
+              Worship. <br className="hidden md:block" />
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-jcc-gold via-yellow-400 to-jcc-gold">Learn. Grow.</span>
             </motion.h1>
 
             <motion.p className="text-lg md:text-xl text-gray-400 font-light mb-12 max-w-2xl mx-auto leading-relaxed" initial={{
@@ -224,7 +231,7 @@ export default function SermonsPage() {
             duration: 0.6,
             delay: 0.6
           }}>
-              Over <strong className="text-white">{totalVideoCount || '200'}+</strong> curated messages to fuel your progress and joy in the faith. Watch, listen, and grow.
+              Join our services online, then explore the message library to revisit teaching and grow in faith throughout the week.
             </motion.p>
 
             <motion.div className="flex flex-col sm:flex-row gap-4 justify-center items-center" initial={{
@@ -237,17 +244,22 @@ export default function SermonsPage() {
             duration: 0.6,
             delay: 0.8
           }}>
-              <Link href={featuredSermon ? "#featured" : "https://youtube.com/@jccchurch"} target={featuredSermon ? undefined : "_blank"} rel={featuredSermon ? undefined : "noopener noreferrer"} className="w-full sm:w-auto px-10 py-4 bg-jcc-gold hover:bg-jcc-gold/90 text-[#0a0a0a] font-bold rounded-full transition-all duration-300 flex items-center justify-center space-x-3 uppercase tracking-widest text-sm shadow-[0_0_30px_rgba(200,160,50,0.3)] hover:shadow-[0_0_40px_rgba(200,160,50,0.5)] hover:scale-105">
+              <Link href="#live" className="w-full sm:w-auto px-10 py-4 bg-jcc-gold hover:bg-jcc-gold/90 text-[#0a0a0a] font-bold rounded-full transition-all duration-300 flex items-center justify-center space-x-3 uppercase tracking-widest text-sm shadow-[0_0_30px_rgba(200,160,50,0.3)] hover:shadow-[0_0_40px_rgba(200,160,50,0.5)] hover:scale-105">
                 <Play className="h-5 w-5" fill="currentColor" />
-                <span>Watch Latest</span>
+                <span>Watch live</span>
+              </Link>
+              <Link href="#messages" className="w-full sm:w-auto px-10 py-4 bg-white/5 hover:bg-white/10 text-white font-bold rounded-full transition-all duration-300 flex items-center justify-center space-x-3 uppercase tracking-widest text-sm border border-white/15">
+                <span>Explore messages</span>
               </Link>
             </motion.div>
           </div>
         </div>
       </section>
 
+      <MediaLiveSection />
+
       {/* Featured Sermon Cinematic Section */}
-      {featuredSermon && !loading && <section id="featured" className="py-20 bg-[#0a0a0a] relative -mt-32 z-10">
+      {featuredSermon && !loading && <section id="featured" className="scroll-mt-24 py-20 bg-[#0a0a0a]">
           <div className="max-w-7xl mx-auto px-6 lg:px-8">
             <div className="flex items-center gap-4 mb-8">
               <div className="h-px bg-jcc-gold w-12"></div>
@@ -308,7 +320,7 @@ export default function SermonsPage() {
         </section>}
 
       {/* Search & Library Section */}
-      <section id="library" className="py-20 bg-[#0a0a0a]">
+      <section id="messages" className="scroll-mt-24 py-20 bg-[#0a0a0a]">
         <div className="max-w-7xl mx-auto px-6 lg:px-8">
           {/* Section Header */}
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-8 mb-12">

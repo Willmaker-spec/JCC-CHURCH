@@ -16,25 +16,42 @@ const navRoutes = {
   quickLinks: "/quick-links",
   ministries: "/ministries",
   events: "/events",
-  sermons: "/sermons",
+  sermons: "/media#messages",
   map: "/map",
   give: "/give",
+  connect: "/new-believers",
+  prayerRequests: "/prayer-requests",
+  testimonies: "/testimonies",
+  live: "/media",
+  announcements: "/announcements",
 };
 const desktopNav = [
   "about",
-  "devotionals",
-  "ministries",
   "events",
-  "sermons",
-  "map",
+  "connect",
+  "prayerRequests",
+  "testimonies",
+  "live",
+  "announcements",
 ];
+const navigationLabels = {
+  connect: "Get Connected",
+  prayerRequests: "Prayer",
+  testimonies: "Testimonies",
+  live: "Watch & Listen",
+  announcements: "Updates",
+};
 const mobileNav = [
   "home",
   "about",
   "devotionals",
   "ministries",
   "events",
-  "sermons",
+  "connect",
+  "prayerRequests",
+  "testimonies",
+  "live",
+  "announcements",
   "map",
   "give",
 ];
@@ -66,7 +83,7 @@ export default function Navbar() {
             >
               {desktopNav.map((key) => {
                 const label =
-                  key === "devotionals" ? "Devotionals" : messages.nav[key];
+                  navigationLabels[key] || (key === "devotionals" ? "Devotionals" : messages.nav[key]);
                 const isActive = pathname === navRoutes[key];
                 return (
                   <Link
@@ -158,7 +175,7 @@ export default function Navbar() {
                     const isActive = pathname === href;
                     // For 'devotionals', use a custom label
                     const label =
-                      key === "devotionals" ? "Devotionals" : messages.nav[key];
+                      navigationLabels[key] || (key === "devotionals" ? "Devotionals" : messages.nav[key]);
                     return (
                       <Link
                         key={key}
@@ -236,14 +253,14 @@ export default function Navbar() {
                     </h3>
                     <nav className="flex flex-col space-y-3">
                       <Link
-                        href="/sermons#featured"
+                        href="/media#featured"
                         onClick={() => setIsOpen(false)}
                         className="text-sm text-white hover:text-jcc-gold transition-colors duration-200"
                       >
                         Word for Today
                       </Link>
                       <Link
-                        href="/about#testimonies"
+                        href="/testimonies"
                         onClick={() => setIsOpen(false)}
                         className="text-sm text-white hover:text-jcc-gold transition-colors duration-200"
                       >
@@ -257,7 +274,7 @@ export default function Navbar() {
                         Events & Programs
                       </Link>
                       <Link
-                        href="/sermons"
+                        href="/media#messages"
                         onClick={() => setIsOpen(false)}
                         className="text-sm text-white hover:text-jcc-gold transition-colors duration-200"
                       >
@@ -287,11 +304,11 @@ export default function Navbar() {
                         Visit JCC
                       </Link>
                       <Link
-                        href="/contact#become-member"
+                        href="/new-believers"
                         onClick={() => setIsOpen(false)}
                         className="text-sm text-white hover:text-jcc-gold transition-colors duration-200"
                       >
-                        Become a member
+                        New Believers & First-time Visitors
                       </Link>
                     </nav>
                   </div>
@@ -304,12 +321,16 @@ export default function Navbar() {
                   </h3>
                   <nav className="flex flex-col space-y-3">
                     <a
-                      href="https://youtube.com/@jccchurch"
-                      target="_blank"
-                      rel="noopener noreferrer"
+                      href="/media#live"
                       className="text-sm text-white hover:text-jcc-gold transition-colors duration-200"
                     >
-                      Watch online
+                      Watch live
+                    </a>
+                    <a
+                      href="/media#messages"
+                      className="text-sm text-white hover:text-jcc-gold transition-colors duration-200"
+                    >
+                      Message library
                     </a>
                   </nav>
                 </div>
@@ -366,7 +387,7 @@ export default function Navbar() {
                         <Facebook className="h-5 w-5 text-white" aria-hidden="true" />
                       </a>
                       <a
-                        href="https://chat.whatsapp.com/"
+                        href="https://wa.me/2349035004764"
                         target="_blank"
                         rel="noopener noreferrer"
                         className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 transition-colors duration-200 hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jcc-gold"

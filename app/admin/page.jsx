@@ -9,6 +9,8 @@ import { isSupabaseConfigured, supabase } from '@/lib/supabase'
 import { uploadDevotionalImage } from '@/lib/uploadDevotionalImage'
 import { deleteEventImage, uploadEventImage } from '@/lib/uploadEventImage'
 import { ADMIN_AWAY_STORAGE_KEY, ADMIN_AWAY_TIMEOUT_MS } from '@/lib/adminSessionTimeout'
+import EngagementDashboard from '@/components/admin/EngagementDashboard'
+import { formatEventRange, getEventStatus, getEventStatusLabel } from '@/lib/events'
 
 
 function readInitialDraft() {
@@ -40,7 +42,9 @@ const EMPTY_EVENT = {
   event_date: '',
   event_time: '',
   event_start_at: '',
+  event_end_at: '',
   location: '',
+  guest_ministers: '',
   event_type: 'Event',
   image: '/images/event-hero.jpg',
   is_published: false,
@@ -305,6 +309,7 @@ function AdminEventRegistrations({ events }) {
 
 function AdminEventsManager() {
   const [events, setEvents] = useState([])
+  const [now, setNow] = useState(0)
   const [eventForm, setEventForm] = useState(EMPTY_EVENT)
   const [editingSlug, setEditingSlug] = useState(null)
   const [eventMessage, setEventMessage] = useState('')
@@ -319,6 +324,18 @@ function AdminEventsManager() {
       .select('*')
       .order('created_at', { ascending: false })
   ), [])
+
+  useEffect(() => {
+    let intervalId
+    const timeoutId = window.setTimeout(() => {
+      setNow(Date.now())
+      intervalId = window.setInterval(() => setNow(Date.now()), 15000)
+    }, 0)
+    return () => {
+      window.clearTimeout(timeoutId)
+      window.clearInterval(intervalId)
+    }
+  }, [])
 
   useEffect(() => {
     let active = true
@@ -385,7 +402,9 @@ function AdminEventsManager() {
       event_date: event.event_date || '',
       event_time: event.event_time || '',
       event_start_at: event.event_start_at ? toLocalDateTimeValue(event.event_start_at) : '',
+      event_end_at: event.event_end_at ? toLocalDateTimeValue(event.event_end_at) : '',
       location: event.location || '',
+      guest_ministers: event.guest_ministers || '',
       event_type: event.event_type || 'Event',
       image: event.image || '/images/event-hero.jpg',
       is_published: event.is_published,
@@ -409,12 +428,21 @@ function AdminEventsManager() {
     }
 
     const startsAt = eventForm.event_start_at ? new Date(eventForm.event_start_at) : null
-    if (eventForm.is_published && (!startsAt || !Number.isFinite(startsAt.getTime()))) {
-      setEventMessage('Set an exact start date and time before publishing this event.')
+    const endsAt = eventForm.event_end_at ? new Date(eventForm.event_end_at) : null
+    if (Boolean(startsAt) !== Boolean(endsAt)) {
+      setEventMessage('Set both the event start and end date/time, or clear both.')
       return
     }
-    if (eventForm.is_published && startsAt <= new Date()) {
-      setEventMessage('Published events must have a future start date and time.')
+    if ((startsAt && !Number.isFinite(startsAt.getTime())) || (endsAt && !Number.isFinite(endsAt.getTime()))) {
+      setEventMessage('Enter valid start and end dates and times.')
+      return
+    }
+    if (startsAt && endsAt && endsAt <= startsAt) {
+      setEventMessage('The event end date and time must be after its start.')
+      return
+    }
+    if (eventForm.is_published && (!startsAt || !endsAt)) {
+      setEventMessage('Set an exact start and end date/time before publishing this event.')
       return
     }
 
@@ -430,6 +458,7 @@ function AdminEventsManager() {
         slug: eventForm.slug.trim().toLowerCase(),
         image: uploadedImageUrl || eventForm.image.trim() || '/images/event-hero.jpg',
         event_start_at: startsAt ? startsAt.toISOString() : null,
+        event_end_at: endsAt ? endsAt.toISOString() : null,
         updated_at: new Date().toISOString(),
       }
       const previousImage = events.find(item => item.slug === editingSlug)?.image
@@ -525,7 +554,7 @@ function AdminEventsManager() {
           <p className="text-xs font-bold uppercase tracking-[0.2em] text-jcc-gold">Site management</p>
           <h2 className="mt-2 font-anton text-4xl uppercase text-jcc-navy md:text-5xl">Events</h2>
           <p className="mt-2 max-w-2xl text-sm text-gray-500">
-            Add an event here and it will appear on the Events page when published. New events use the standard name, email, and phone registration form.
+            Published events move automatically from Upcoming to Live or Started, then to Previous events when their scheduled end time passes.
           </p>
         </div>
         <button type="button" onClick={resetEventForm} className="rounded-xl border-2 border-jcc-navy px-5 py-3 text-xs font-bold uppercase tracking-widest text-jcc-navy hover:bg-jcc-navy hover:text-white">
@@ -559,14 +588,6 @@ function AdminEventsManager() {
           </label>
           <div className="grid gap-4 sm:grid-cols-2">
             <label>
-              <span className={labelClass}>Date shown to visitors</span>
-              <input className={inputClass} value={eventForm.event_date} onChange={e => updateEventField('event_date', e.target.value)} placeholder="e.g. Saturday, December 12" required={eventForm.is_published} maxLength={120} />
-            </label>
-            <label>
-              <span className={labelClass}>Time shown to visitors</span>
-              <input className={inputClass} value={eventForm.event_time} onChange={e => updateEventField('event_time', e.target.value)} placeholder="e.g. 10:00 AM WAT" required={eventForm.is_published} maxLength={120} />
-            </label>
-            <label>
               <span className={labelClass}>Location</span>
               <input className={inputClass} value={eventForm.location} onChange={e => updateEventField('location', e.target.value)} maxLength={240} />
             </label>
@@ -576,19 +597,44 @@ function AdminEventsManager() {
             </label>
           </div>
           <label className="block">
-            <span className={labelClass}>Exact start date and time{eventForm.is_published ? ' *' : ''}</span>
-            <input
-              className={inputClass}
-              type="datetime-local"
-              value={eventForm.event_start_at}
-              onChange={e => updateEventField('event_start_at', e.target.value)}
-              required={eventForm.is_published}
-              aria-describedby="event-start-help"
-            />
-            <span id="event-start-help" className="mt-2 block text-xs leading-relaxed text-gray-500">
-              Used for the live countdown. Enter it in your device&apos;s local time zone, and include the event&apos;s time zone in the visitor-facing time above.
-            </span>
+            <span className={labelClass}>Guest ministers or speakers</span>
+            <textarea className={inputClass} rows={2} value={eventForm.guest_ministers} onChange={e => updateEventField('guest_ministers', e.target.value)} maxLength={1000} placeholder="Names and ministry titles, one per line" />
           </label>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label>
+              <span className={labelClass}>Start date and time{eventForm.is_published ? ' *' : ''}</span>
+              <input
+                className={inputClass}
+                type="datetime-local"
+                value={eventForm.event_start_at}
+                onChange={e => updateEventField('event_start_at', e.target.value)}
+                required={eventForm.is_published}
+              />
+            </label>
+            <label>
+              <span className={labelClass}>End date and time{eventForm.is_published ? ' *' : ''}</span>
+              <input
+                className={inputClass}
+                type="datetime-local"
+                value={eventForm.event_end_at}
+                onChange={e => updateEventField('event_end_at', e.target.value)}
+                required={eventForm.is_published}
+              />
+            </label>
+          </div>
+          <p className="-mt-2 text-xs leading-relaxed text-gray-500">
+            Enter both in your device&apos;s local time zone. The event status and archive placement update automatically; date labels can include the church&apos;s time zone (for example, WAT).
+          </p>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label>
+              <span className={labelClass}>Public date label (optional)</span>
+              <input className={inputClass} value={eventForm.event_date} onChange={e => updateEventField('event_date', e.target.value)} placeholder="e.g. Saturday, December 12" maxLength={120} />
+            </label>
+            <label>
+              <span className={labelClass}>Public time label (optional)</span>
+              <input className={inputClass} value={eventForm.event_time} onChange={e => updateEventField('event_time', e.target.value)} placeholder="e.g. 10:00 AM WAT" maxLength={120} />
+            </label>
+          </div>
           <label className="block">
             <span className={labelClass}>Image URL (optional)</span>
             <input className={inputClass} value={eventForm.image} onChange={e => updateEventField('image', e.target.value)} placeholder="/images/event-hero.jpg or a public image URL" maxLength={1000} />
@@ -633,9 +679,12 @@ function AdminEventsManager() {
                 <button type="button" onClick={() => editEvent(event)} className="min-w-0 flex-1 text-left">
                   <span className="block truncate font-bold text-gray-900">{event.title}</span>
                   <span className="mt-1 block text-xs text-gray-500">
-                    {event.is_published ? 'Published' : 'Draft'} · {event.registration_open ? 'Registration open' : 'Registration closed'}
-                    {event.event_start_at && ` · ${new Date(event.event_start_at).toLocaleString()}`}
+                    {event.is_published ? 'Published' : 'Draft'} · {event.is_published ? getEventStatusLabel(getEventStatus(event, now)) : 'Not public'} · {event.registration_open && event.is_published && getEventStatus(event, now) !== 'past' && event.event_end_at ? 'Registration open' : 'Registration closed'}
                   </span>
+                  {event.is_published && <span className="mt-1 block text-xs text-gray-500">
+                    {formatEventRange(event)}
+                    {!event.event_end_at && ' · Add an end date to move this event into Previous events automatically'}
+                  </span>}
                 </button>
                 <button type="button" onClick={() => deleteEvent(event)} disabled={deletingSlug === event.slug} className="rounded-lg border border-red-200 px-3 py-2 text-xs font-bold uppercase text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60">
                   {deletingSlug === event.slug ? 'Deleting…' : 'Delete'}
@@ -648,6 +697,24 @@ function AdminEventsManager() {
       <AdminEventRegistrations events={events} />
     </section>
   )
+}
+
+async function getWorkspaceRole(userId) {
+  const { data: admin, error: adminError } = await supabase
+    .from('admin_users')
+    .select('user_id')
+    .eq('user_id', userId)
+    .maybeSingle()
+  if (adminError) throw new Error(adminError.message)
+  if (admin) return 'admin'
+
+  const { data: worker, error: workerError } = await supabase
+    .from('church_workers')
+    .select('role, is_active')
+    .eq('user_id', userId)
+    .maybeSingle()
+  if (workerError) throw new Error(workerError.message)
+  return worker?.is_active ? worker.role : null
 }
 
 function AdminApp() {
@@ -668,6 +735,7 @@ function AdminApp() {
   const [toastText, setToastText] = useState('')
   const [isAuthed, setIsAuthed] = useState(false)
   const [isAdmin, setIsAdmin] = useState(false)
+  const [staffRole, setStaffRole] = useState(null)
   const [authLoading, setAuthLoading] = useState(isSupabaseConfigured)
   const [mode, setMode] = useState('edit')
   const fileInputRef = useRef(null)
@@ -710,21 +778,20 @@ function AdminApp() {
         console.error('Unable to restore admin session:', error)
         if (active) setMessage('Could not check your sign-in. Please refresh and try again.')
       } else if (session) {
-        const { data, error: roleError } = await supabase
-          .from('admin_users')
-          .select('user_id')
-          .eq('user_id', session.user.id)
-          .maybeSingle()
-        if (roleError) {
-          console.error('Unable to check admin access:', roleError)
-          if (active) setMessage(`Could not verify admin access: ${roleError.message}. Confirm the database setup has been run.`)
-        } else if (active && data) {
-          setEmail(session.user.email || '')
-          setIsAuthed(true)
-          setIsAdmin(true)
-        } else if (active) {
-          await supabase.auth.signOut()
-          setMessage('This signed-in user is not an admin. Add its Auth user ID to public.admin_users.')
+        try {
+          const role = await getWorkspaceRole(session.user.id)
+          if (active && role) {
+            setEmail(session.user.email || '')
+            setStaffRole(role)
+            setIsAuthed(true)
+            setIsAdmin(role === 'admin')
+          } else if (active) {
+            await supabase.auth.signOut()
+            setMessage('This account is not authorized for the JCC workspace. Ask an administrator to grant access.')
+          }
+        } catch (error) {
+          console.error('Unable to verify workspace access:', error)
+          if (active) setMessage(`Could not verify workspace access: ${error.message}. Confirm the church engagement migration has been applied.`)
         }
       }
       if (active) setAuthLoading(false)
@@ -871,21 +938,23 @@ function AdminApp() {
       return
     }
 
-    const { data: admin, error: roleError } = await supabase
-      .from('admin_users')
-      .select('user_id')
-      .eq('user_id', data.user.id)
-      .maybeSingle()
-    if (roleError) {
-      console.error('Unable to verify admin access:', roleError)
+    let role
+    try {
+      role = await getWorkspaceRole(data.user.id)
+    } catch (roleError) {
+      console.error('Unable to verify workspace access:', roleError)
       await supabase.auth.signOut()
-      setMessage(`Signed in, but admin access could not be checked: ${roleError.message}. Run the database setup SQL first.`)
-    } else if (!admin) {
+      setMessage(`Signed in, but workspace access could not be checked: ${roleError.message}. Apply the latest Supabase migrations.`)
+      return
+    }
+
+    if (!role) {
       await supabase.auth.signOut()
-      setMessage('Your login is valid, but this user is not an admin yet. Add its Auth user ID to public.admin_users.')
+      setMessage('Your login is valid, but this account has not been authorized by a JCC administrator.')
     } else {
       setIsAuthed(true)
-      setIsAdmin(true)
+      setStaffRole(role)
+      setIsAdmin(role === 'admin')
       setMessage('')
     }
   }
@@ -947,6 +1016,7 @@ function AdminApp() {
     }
     setIsAuthed(false)
     setIsAdmin(false)
+    setStaffRole(null)
     setPassword('')
   }
 
@@ -998,12 +1068,12 @@ function AdminApp() {
             <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-jcc-navy text-xl font-bold text-white shadow-lg shadow-jcc-navy/15">J</div>
             <p className="text-xs font-bold uppercase tracking-[0.24em] text-jcc-gold-dark">Jubilee Christian Centre</p>
             <h1 className="mt-2 font-anton text-4xl uppercase tracking-tight text-jcc-navy">Admin workspace</h1>
-            <p className="mt-2 text-sm text-slate-500">Sign in to manage devotionals and events.</p>
+            <p className="mt-2 text-sm text-slate-500">Sign in with an authorized JCC administrator or worker account.</p>
           </div>
           <form onSubmit={login} className="space-y-6 rounded-2xl border border-slate-200 bg-white p-7 shadow-xl shadow-slate-900/[0.04] sm:p-9">
             <div className="border-b border-slate-100 pb-5">
               <h2 className="text-lg font-bold text-slate-900">Welcome back</h2>
-              <p className="mt-1 text-sm text-slate-500">Enter your administrator credentials to continue.</p>
+              <p className="mt-1 text-sm text-slate-500">Enter your authorized JCC workspace credentials to continue.</p>
             </div>
             <div>
               <label htmlFor="admin-email" className="mb-2 block text-xs font-bold uppercase tracking-widest text-slate-600">Email address</label>
@@ -1040,7 +1110,25 @@ function AdminApp() {
               </div>
             )}
           </form>
-          <p className="mt-6 text-center text-xs text-slate-400">Authorized JCC administrators only</p>
+          <p className="mt-6 text-center text-xs text-slate-400">Authorized JCC administrators and workers only</p>
+        </div>
+      </div>
+    )
+  }
+
+  if (!isAdmin) {
+    return (
+      <div className="min-h-screen bg-slate-50 px-4 pb-20 pt-8 text-slate-900 sm:px-6">
+        <div className="mx-auto max-w-7xl">
+          <header className="flex items-center justify-between gap-4 border-b border-slate-200 pb-5">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.2em] text-jcc-gold-dark">Jubilee Christian Centre</p>
+              <h1 className="mt-1 font-anton text-3xl uppercase text-jcc-navy">Staff workspace</h1>
+              <p className="mt-1 text-sm text-slate-500">Your account is limited to its assigned ministry role.</p>
+            </div>
+            <button type="button" onClick={signOut} className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100">Sign out</button>
+          </header>
+          <EngagementDashboard role={staffRole} />
         </div>
       </div>
     )
@@ -1056,9 +1144,9 @@ function AdminApp() {
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-jcc-navy font-anton text-lg text-white">J</div>
             <div className="min-w-0">
               <p className="truncate text-sm font-bold tracking-wide text-jcc-navy">JCC Admin</p>
-              <p className="hidden text-xs text-slate-500 sm:block">Content management workspace</p>
+              <p className="hidden text-xs text-slate-500 sm:block">Church administration workspace</p>
             </div>
-            <span className="hidden rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-600 md:inline-flex">Devotionals</span>
+            <span className="hidden rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-semibold text-slate-600 md:inline-flex">Administrator</span>
           </div>
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             <button type="button" onClick={startNewDevotional} className="rounded-lg bg-jcc-navy px-3 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-jcc-navy-light focus:outline-none focus:ring-4 focus:ring-jcc-navy/20 sm:px-4 sm:text-sm">
@@ -1288,6 +1376,7 @@ function AdminApp() {
 
         </div>
         <AdminEventsManager />
+        <EngagementDashboard role="admin" />
       </main>
 
       <PublishToast show={showPublishToast} message={toastText} />

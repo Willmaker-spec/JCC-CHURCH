@@ -24,7 +24,7 @@ export default function QuickLinksPage() {
           title: "First Timers",
           description:
             "Let us know you visited! Connect with our team and receive a warm welcome.",
-          url: "/contact#first-timer",
+          url: "/new-believers",
         },
         {
           title: "New Here?",
@@ -36,13 +36,13 @@ export default function QuickLinksPage() {
           title: "Connect With Us",
           description:
             "Join a department and use your gifts to serve. Find where you belong.",
-          url: "/ministries",
+          url: "/new-believers",
         },
         {
-          title: "Watch Online",
+          title: "Watch & Listen",
           description:
-            "Join our live services every Tuesday and Saturday at 8:30 PM.",
-          url: "https://youtube.com/jccchurch",
+            "Join a live service or explore recorded messages from JCC.",
+          url: "/media",
         },
       ],
     },
@@ -96,10 +96,10 @@ export default function QuickLinksPage() {
       icon: BookOpen,
       links: [
         {
-          title: "Watch Sermons",
+          title: "Message Library",
           description:
-            "Access our complete library of powerful messages and teachings.",
-          url: "/sermons",
+            "Browse and listen to recorded messages and teachings.",
+          url: "/media#messages",
         },
         {
           title: "Word for Today",
@@ -149,13 +149,13 @@ export default function QuickLinksPage() {
           title: "Prayer Request",
           description:
             "Submit a prayer request. Our intercessors are ready to stand with you.",
-          url: "/contact#prayer-request",
+          url: "/prayer-requests",
         },
         {
           title: "Testimony",
           description:
             "Share what God has done! Tell your story of transformation and victory.",
-          url: "/contact#testimony",
+          url: "/testimonies",
         },
         {
           title: "Counselling",
@@ -177,16 +177,21 @@ export default function QuickLinksPage() {
       icon: Video,
       links: [
         {
-          title: "YouTube Channel",
+          title: "Watch JCC online",
           description:
-            "Subscribe to watch live services and past sermons anytime.",
-          url: "https://youtube.com/@jccchurch",
+            "Watch live services, catch up on messages, and find the JCC channel.",
+          url: "/media",
         },
         {
           title: "WhatsApp Community",
           description:
-            "Join our WhatsApp groups for updates, prayers, and fellowship.",
-          url: "https://chat.whatsapp.com/",
+            "Message JCC directly for event and church information.",
+          url: "https://wa.me/2349035004764",
+        },
+        {
+          title: "Church Announcements",
+          description: "See current programme updates and important notices.",
+          url: "/announcements",
         },
         {
           title: "Social Media",

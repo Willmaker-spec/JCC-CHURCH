@@ -30,8 +30,12 @@ export default function Footer() {
   const footer = messages.footer;
   const sections = footer.sections;
   const connectLinks = [
-    ...sections.connect.links,
+    ...sections.connect.links.filter(link => !['/contact#become-member', '/contact#prayer-request'].includes(link.href)),
     { label: messages.nav.events, href: "/events" },
+    { label: "Prayer Requests", href: "/prayer-requests" },
+    { label: "New Believers", href: "/new-believers" },
+    { label: "Testimonies", href: "/testimonies" },
+    { label: "Announcements", href: "/announcements" },
     { label: messages.nav.map, href: "/map" },
   ];
   const socialLinks = [
@@ -52,7 +56,7 @@ export default function Footer() {
     },
     {
       label: footer.social.whatsapp,
-      href: "https://chat.whatsapp.com/",
+      href: "https://wa.me/2349035004764",
       icon: MessageCircle,
     },
     {

@@ -1,4 +1,4 @@
-import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { lazy, Suspense, useEffect, useRef } from 'react'
 import AudioPlayerRoot from './components/AudioPlayerRoot.jsx'
 import Footer from './components/Footer.jsx'
@@ -12,6 +12,7 @@ const Home = lazy(() => import('../app/page.jsx'))
 const About = lazy(() => import('../app/about/page.jsx'))
 const Contact = lazy(() => import('../app/contact/page.jsx'))
 const Admin = lazy(() => import('../app/admin/page.jsx'))
+const Announcements = lazy(() => import('../app/announcements/page.jsx'))
 const Devotionals = lazy(() => import('../app/devotionals/page.jsx'))
 const DevotionalPage = lazy(() => import('../app/devotionals/[slug]/page.jsx'))
 const Events = lazy(() => import('../app/events/page.jsx'))
@@ -25,8 +26,11 @@ const Unlearning = lazy(() => import('../app/events/unlearning-conference/page.j
 const Give = lazy(() => import('../app/give/page.jsx'))
 const MapPage = lazy(() => import('../app/map/page.jsx'))
 const Ministries = lazy(() => import('../app/ministries/page.jsx'))
+const NewBelievers = lazy(() => import('../app/new-believers/page.jsx'))
+const PrayerRequests = lazy(() => import('../app/prayer-requests/page.jsx'))
 const QuickLinks = lazy(() => import('../app/quick-links/page.jsx'))
 const Sermons = lazy(() => import('../app/sermons/page.jsx'))
+const Testimonies = lazy(() => import('../app/testimonies/page.jsx'))
 const NotFound = lazy(() => import('../app/not-found.jsx'))
 
 function RoutePage({ component: Component }) {
@@ -46,6 +50,7 @@ function AppRoutes() {
     const titles = {
       '/': 'Home',
       '/about': 'About Us',
+      '/announcements': 'Announcements',
       '/contact': 'Contact',
       '/admin': 'Admin',
       '/devotionals': 'Devotionals',
@@ -58,9 +63,14 @@ function AppRoutes() {
       '/events/unlearning-conference': 'The Unlearning Conference',
       '/give': 'Give',
       '/map': 'Find Us',
+      '/media': 'Watch & Listen',
       '/ministries': 'Ministries',
+      '/new-believers': 'New Believers',
+      '/prayer-requests': 'Prayer Requests',
       '/quick-links': 'Quick Links',
       '/sermons': 'Sermons',
+      '/testimonies': 'Testimonies',
+      '/live': 'Watch & Listen',
     }
 
     const title = titles[pathname] || (pathname.startsWith('/devotionals/') ? 'Devotional' : pathname.startsWith('/events/') ? 'Event' : 'Page Not Found')
@@ -106,6 +116,7 @@ function AppRoutes() {
     <Routes>
       <Route path="/" element={<RoutePage component={Home} />} />
       <Route path="/about" element={<RoutePage component={About} />} />
+      <Route path="/announcements" element={<RoutePage component={Announcements} />} />
       <Route path="/contact" element={<RoutePage key={hash} component={Contact} />} />
       <Route path="/admin" element={<RoutePage component={Admin} />} />
       <Route path="/devotionals" element={<RoutePage component={Devotionals} />} />
@@ -120,9 +131,14 @@ function AppRoutes() {
       <Route path="/events/unlearning-conference" element={<RoutePage component={Unlearning} />} />
       <Route path="/give" element={<RoutePage component={Give} />} />
       <Route path="/map" element={<RoutePage component={MapPage} />} />
+      <Route path="/media" element={<RoutePage component={Sermons} />} />
       <Route path="/ministries" element={<RoutePage component={Ministries} />} />
+      <Route path="/new-believers" element={<RoutePage component={NewBelievers} />} />
+      <Route path="/prayer-requests" element={<RoutePage component={PrayerRequests} />} />
       <Route path="/quick-links" element={<RoutePage component={QuickLinks} />} />
-      <Route path="/sermons" element={<RoutePage component={Sermons} />} />
+      <Route path="/sermons" element={<Navigate to="/media#messages" replace />} />
+      <Route path="/testimonies" element={<RoutePage component={Testimonies} />} />
+      <Route path="/live" element={<Navigate to="/media#live" replace />} />
       <Route path="*" element={<RoutePage component={NotFound} />} />
     </Routes>
   )

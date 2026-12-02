@@ -9,7 +9,8 @@ export default function WebinarRegistrationForm() {
     email: '',
     phone: '',
     occupation: '',
-    organization: ''
+    organization: '',
+    privacyConsent: false
   });
   const [status, setStatus] = useState('idle');
   const [errorMessage, setErrorMessage] = useState('');
@@ -64,13 +65,14 @@ export default function WebinarRegistrationForm() {
         email: '',
         phone: '',
         occupation: '',
-        organization: ''
+        organization: '',
+        privacyConsent: false
       });
     } catch (error) {
       console.error('Registration error:', error);
       if (registrationSaved) {
         setStatus('success');
-        setFormData({ fullName: '', email: '', phone: '', occupation: '', organization: '' });
+        setFormData({ fullName: '', email: '', phone: '', occupation: '', organization: '', privacyConsent: false });
       } else {
         setStatus('error');
         setErrorMessage(error instanceof Error ? error.message : 'An error occurred');
@@ -131,6 +133,11 @@ export default function WebinarRegistrationForm() {
           <input type="text" id="organization" name="organization" value={formData.organization} onChange={handleChange} className="w-full px-4 py-3 bg-white/10 border border-white/20 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-jcc-orange" placeholder="Your company name" />
         </div>
 
+        <label className="flex items-start gap-3 text-xs leading-5 text-gray-300">
+          <input type="checkbox" name="privacyConsent" checked={formData.privacyConsent} onChange={e => setFormData(prev => ({ ...prev, privacyConsent: e.target.checked }))} required className="mt-0.5 h-4 w-4 accent-jcc-orange" />
+          <span>I agree that JCC may store my registration details privately and contact me about this event.</span>
+        </label>
+
         {status === 'error' && <div className="bg-red-500/10 border border-red-500/30 rounded-lg p-4 text-red-400 text-sm">
             {errorMessage || 'Registration failed. Please try again.'}
           </div>}
@@ -139,9 +146,6 @@ export default function WebinarRegistrationForm() {
           {status === 'submitting' ? 'Registering...' : 'Register Now'}
         </button>
 
-        <p className="text-xs text-gray-400 text-center mt-4">
-          By registering, you agree to receive event communications and updates.
-        </p>
       </form>
     </div>;
 }

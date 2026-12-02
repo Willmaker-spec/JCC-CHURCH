@@ -9,7 +9,8 @@ const initialFormState = {
   email: '',
   phone: '',
   canAttendAllDays: '',
-  expectations: ''
+  expectations: '',
+  privacyConsent: false
 };
 export default function UnderstandingSalvationRegistrationForm() {
   const [formData, setFormData] = useState(initialFormState);
@@ -143,6 +144,10 @@ export default function UnderstandingSalvationRegistrationForm() {
             </label>
             <textarea id="expectations" name="expectations" rows={3} value={formData.expectations} onChange={handleChange} placeholder="What do you hope to gain?" className="w-full rounded-2xl border border-slate-100 bg-slate-50/50 px-5 py-4 text-jcc-navy placeholder-slate-400 outline-none transition-all focus:border-jcc-orange/30 focus:bg-white focus:ring-4 focus:ring-jcc-orange/5" />
           </div>
+          <label className="flex items-start gap-3 text-xs leading-5 text-slate-600">
+            <input type="checkbox" required checked={formData.privacyConsent} onChange={event => setFormData(current => ({ ...current, privacyConsent: event.target.checked }))} className="mt-0.5 h-4 w-4 accent-jcc-navy" />
+            <span>I agree that JCC may store my registration details privately and contact me about this programme.</span>
+          </label>
         </div>
 
         {status === 'error' && <div className="flex items-center gap-3 rounded-2xl bg-red-50 p-4 text-red-600">

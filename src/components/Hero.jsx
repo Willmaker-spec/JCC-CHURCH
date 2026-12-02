@@ -138,7 +138,7 @@ export default function Hero() {
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
             </Link>
             <Link
-              href="/sermons"
+              href="/media"
               className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-white/40 bg-white/5 px-7 py-3.5 text-sm font-bold uppercase tracking-[0.18em] text-white transition-all duration-200 hover:border-jcc-gold hover:bg-jcc-gold/10 sm:w-auto"
             >
               <Play className="h-4 w-4 fill-current" />

@@ -6,6 +6,7 @@ import FeaturedSermon from '@/components/FeaturedSermon';
 import Ministries from '@/components/Ministries';
 import Give from '@/components/Give';
 import Newsletter from '@/components/Newsletter';
+import CommunityHub from '@/components/CommunityHub';
 export const metadata = {
   title: 'Home | Jubilee Christian Centre Church',
   description: 'Jubilee Christian Centre Church — Acts 1:8: "But you will receive power when the Holy Spirit comes on you; and you will be my witnesses in Jerusalem, and in all Judea and Samaria, and to the ends of the earth." Join us for powerful teaching, worship, and community.',
@@ -29,6 +30,7 @@ export default function Home() {
       <Hero />
       <Welcome />
       <GlobalFamily />
+      <CommunityHub />
       <FeaturedSermon />
       {/* <Devotionals /> */}
       <Ministries />

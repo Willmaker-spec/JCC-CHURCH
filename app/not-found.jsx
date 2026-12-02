@@ -68,10 +68,10 @@ export default function NotFound() {
               </Link>
               <span className="text-gray-600">•</span>
               <Link
-                href="/sermons"
+                href="/media"
                 className="text-gray-300 hover:text-jcc-gold transition-colors"
               >
-                Sermons
+                Watch & Listen
               </Link>
               <span className="text-gray-600">•</span>
               <Link

@@ -9,7 +9,8 @@ export default function ManualRegistrationForm() {
     email: '',
     phone: '',
     rideShare: '',
-    location: ''
+    location: '',
+    privacyConsent: false
   });
   const [status, setStatus] = useState('idle');
   const [errorMessage, setErrorMessage] = useState('');
@@ -64,13 +65,14 @@ export default function ManualRegistrationForm() {
         email: '',
         phone: '',
         rideShare: '',
-        location: ''
+        location: '',
+        privacyConsent: false
       });
     } catch (error) {
       console.error('Registration error:', error);
       if (registrationSaved) {
         setStatus('success');
-        setFormData({ fullName: '', email: '', phone: '', rideShare: '', location: '' });
+        setFormData({ fullName: '', email: '', phone: '', rideShare: '', location: '', privacyConsent: false });
       } else {
         setStatus('error');
         setErrorMessage(error instanceof Error ? error.message : 'An error occurred');
@@ -144,6 +146,11 @@ export default function ManualRegistrationForm() {
           {formData.rideShare === 'yes' && <p className="text-xs text-gray-500 mt-1">This helps us coordinate ride-sharing for attendees in similar areas.</p>}
         </div>
 
+        <label className="flex items-start gap-3 text-xs leading-5 text-gray-600">
+          <input type="checkbox" required checked={formData.privacyConsent} onChange={e => setFormData(prev => ({ ...prev, privacyConsent: e.target.checked }))} className="mt-0.5 h-4 w-4 accent-jcc-navy" />
+          <span>I agree that JCC may store my registration details privately and contact me about this event.</span>
+        </label>
+
         {status === 'error' && <div className="bg-red-50 border border-red-200 rounded-lg p-4 text-red-600 text-sm">
             {errorMessage || 'Registration failed. Please try again.'}
           </div>}
@@ -152,9 +159,6 @@ export default function ManualRegistrationForm() {
           {status === 'submitting' ? 'Registering...' : 'Register Now'}
         </button>
 
-        <p className="text-xs text-gray-400 text-center mt-4">
-          By registering, you agree to receive event communications and updates.
-        </p>
       </form>
     </div>;
 }

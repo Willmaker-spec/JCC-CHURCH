@@ -1,6 +1,7 @@
  'use client'
 
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { MessageCircle, Send, ChevronDown } from 'lucide-react'
 import { useLanguage } from '@/components/providers/LanguageProvider'
 
@@ -141,6 +142,7 @@ function getInitialContact() {
 
 export default function ContactPage() {
   const { messages } = useLanguage()
+  const navigate = useNavigate()
   const [initialContact] = useState(getInitialContact)
   const [selectedReason, setSelectedReason] = useState(initialContact.reason)
   const [name, setName] = useState('')
@@ -155,6 +157,16 @@ export default function ContactPage() {
     
     if (!name.trim() || !message.trim()) {
       alert('Please fill in both your name and message.')
+      return
+    }
+
+    if (selectedReason.id === 'prayer-request') {
+      navigate('/prayer-requests', { state: { fullName: name.trim(), request: message.trim() } })
+      return
+    }
+
+    if (selectedReason.id === 'testimony') {
+      navigate('/testimonies', { state: { fullName: name.trim(), testimony: message.trim() } })
       return
     }
 

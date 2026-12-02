@@ -9,7 +9,8 @@ const initialFormState = {
   email: '',
   phone: '',
   clan: '',
-  pledgeAccepted: false
+  pledgeAccepted: false,
+  privacyConsent: false
 };
 export default function UnlearningRegistrationForm() {
   const [formData, setFormData] = useState(initialFormState);
@@ -134,6 +135,11 @@ export default function UnlearningRegistrationForm() {
             </span>
           </label>
         </div>
+
+        <label className="flex cursor-pointer items-start gap-3 text-xs leading-5 text-slate-500">
+          <input type="checkbox" name="privacyConsent" checked={formData.privacyConsent} onChange={handleChange} required className="mt-0.5 h-4 w-4 accent-jcc-navy" />
+          <span>I agree that JCC may store my registration details privately and contact me about this programme.</span>
+        </label>
 
         {status === 'error' && <div className="flex items-center gap-3 rounded-2xl bg-red-50 p-4 text-red-600">
             <AlertCircle className="h-5 w-5 shrink-0" />

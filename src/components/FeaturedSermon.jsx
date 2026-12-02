@@ -155,7 +155,7 @@ export default function FeaturedSermon() {
                     {sermonMessages.watchCta}
                   </Link>
 
-                  <Link href="/sermons" className="inline-flex items-center justify-center px-8 py-4 bg-transparent text-jcc-navy font-black text-xl uppercase tracking-widest border-4 border-jcc-navy shadow-[6px_6px_0_#1a365d] hover:bg-jcc-navy hover:text-white hover:translate-x-1 hover:translate-y-1 hover:shadow-[0_0_0_#1a365d] transition-all group/btn">
+                  <Link href="/media#messages" className="inline-flex items-center justify-center px-8 py-4 bg-transparent text-jcc-navy font-black text-xl uppercase tracking-widest border-4 border-jcc-navy shadow-[6px_6px_0_#1a365d] hover:bg-jcc-navy hover:text-white hover:translate-x-1 hover:translate-y-1 hover:shadow-[0_0_0_#1a365d] transition-all group/btn">
                     <span>{sermonMessages.viewAll}</span>
                     <ArrowRight className="h-6 w-6 ml-3 group-hover/btn:translate-x-2 transition-transform" />
                   </Link>

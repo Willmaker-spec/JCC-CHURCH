@@ -9,6 +9,7 @@ import { supabase } from '@/lib/supabase'
 gsap.registerPlugin(ScrollTrigger);
 export default function Newsletter() {
   const [email, setEmail] = useState('');
+  const [privacyConsent, setPrivacyConsent] = useState(false);
   const [status, setStatus] = useState('idle');
   const {
     messages
@@ -53,13 +54,14 @@ export default function Newsletter() {
       }
       const { error } = await supabase
         .from('newsletter_subscribers')
-        .insert({ email: email.trim().toLowerCase() })
+        .insert({ email: email.trim().toLowerCase(), privacy_consent: privacyConsent })
       if (error && error.code !== '23505') {
         console.error('Unable to save newsletter subscription:', error)
         throw new Error('Unable to subscribe right now.')
       }
       setStatus('success');
       setEmail('');
+      setPrivacyConsent(false);
       setTimeout(() => setStatus('idle'), 5000);
     } catch (error) {
       console.error('Newsletter subscription failed:', error)
@@ -129,6 +131,10 @@ export default function Newsletter() {
                       </button>
                     </div>
                   </div>
+                  <label className="mt-4 flex items-start gap-3 px-2 text-left text-xs leading-5 text-gray-300">
+                    <input type="checkbox" required checked={privacyConsent} onChange={event => setPrivacyConsent(event.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-jcc-gold" />
+                    <span>I agree that JCC may store my email and send me church and programme updates. I can request removal by contacting the church.</span>
+                  </label>
 
                   {status === 'success' && (
                     <div className="mt-3 flex items-center justify-center gap-2 rounded-xl border border-green-500/30 bg-green-500/20 px-3 py-2 text-sm font-medium text-green-400">
