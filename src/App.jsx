@@ -6,10 +6,9 @@ import Navbar from './components/Navbar.jsx'
 import { AudioPlayerProvider } from './components/providers/AudioPlayerProvider.jsx'
 import { LanguageProvider } from './components/providers/LanguageProvider.jsx'
 import { ADMIN_AWAY_STORAGE_KEY, ADMIN_AWAY_TIMEOUT_MS } from './lib/adminSessionTimeout.js'
-import { supabase } from './lib/supabase.js'
-import AnnouncementPopup from './components/AnnouncementPopup.jsx'
 
 const Home = lazy(() => import('../app/page.jsx'))
+const AnnouncementPopup = lazy(() => import('./components/AnnouncementPopup.jsx'))
 const About = lazy(() => import('../app/about/page.jsx'))
 const Contact = lazy(() => import('../app/contact/page.jsx'))
 const Admin = lazy(() => import('../app/admin/page.jsx'))
@@ -100,9 +99,12 @@ function AppRoutes() {
       const awayMarker = String(awaySince)
       window.sessionStorage.setItem(ADMIN_AWAY_STORAGE_KEY, awayMarker)
       adminLogoutTimer.current = window.setTimeout(async () => {
-        if (window.sessionStorage.getItem(ADMIN_AWAY_STORAGE_KEY) !== awayMarker || !supabase) return
+        if (window.sessionStorage.getItem(ADMIN_AWAY_STORAGE_KEY) !== awayMarker) return
 
         try {
+          const { supabase } = await import('./lib/supabase.js')
+          if (!supabase) return
+
           const { error } = await supabase.auth.signOut()
           if (error) console.error('Unable to expire the admin session:', error)
         } catch (error) {
@@ -154,7 +156,11 @@ function AppShell() {
   return (
     <>
       {!isWorkspaceRoute && <Navbar />}
-      {!isWorkspaceRoute && <AnnouncementPopup />}
+      {!isWorkspaceRoute && (
+        <Suspense fallback={null}>
+          <AnnouncementPopup />
+        </Suspense>
+      )}
       <main className={isWorkspaceRoute ? '' : 'pt-16 md:pt-20'}>
         <AppRoutes />
       </main>
